@@ -55,19 +55,23 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
   };
 
   const goToNext = useCallback(() => {
+    const isMobilityRoutine = routine.id === 'S';
+
     if (currentSet < currentExercise.sets) {
       setCurrentSet(prev => prev + 1);
-      setIsResting(true);
+      setIsResting(!isMobilityRoutine);
+      if (isMobilityRoutine) setIsPaused(false); // In mobility, don't auto-pause if skipping rest
     } else {
       if (currentExerciseIdx < totalExercises - 1) {
         setCurrentExerciseIdx(prev => prev + 1);
         setCurrentSet(1);
-        setIsResting(true);
+        setIsResting(!isMobilityRoutine);
+        if (isMobilityRoutine) setIsPaused(false); // In mobility, don't auto-pause if skipping rest
       } else {
         setIsComplete(true);
       }
     }
-  }, [currentSet, currentExercise?.sets, currentExerciseIdx, totalExercises]);
+  }, [currentSet, currentExercise?.sets, currentExerciseIdx, totalExercises, routine.id]);
 
   const handleLogSet = useCallback((entry: Omit<LogEntry, 'date' | 'day'>) => {
     const fullEntry: LogEntry = {

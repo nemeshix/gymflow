@@ -30,6 +30,8 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
   const [aiSuggestion, setAiSuggestion] = useState<{ weight: number, reasoning: string } | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
 
+  const isStretch = exercise.block === 'Stretch';
+
   // Timer logic for timed exercises
   const timeMatch = exercise.reps.match(/(\d+)s/);
   const initialSeconds = timeMatch ? parseInt(timeMatch[1]) : 0;
@@ -116,7 +118,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
       exercise: exercise.name,
       set: currentSet,
       target_reps: exercise.reps,
-      weight_used: Number(weight),
+      weight_used: isStretch ? 0 : Number(weight),
       reps_done: Number(reps) || (initialSeconds > 0 ? initialSeconds : 0),
       effort_1_5: effort,
       pain_0_5: pain,
@@ -155,19 +157,21 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
       )}
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label className="text-lg">Peso (kg)</Label>
-          <Input 
-            type="number" 
-            inputMode="decimal"
-            value={weight} 
-            onChange={(e) => setWeight(e.target.value)}
-            className="h-20 text-4xl font-bold text-center bg-secondary border-none"
-            placeholder="0"
-          />
-          {lastWeight && <p className="text-xs text-muted-foreground text-center">Último: {lastWeight}kg</p>}
-        </div>
-        <div className="space-y-2">
+        {!isStretch && (
+          <div className="space-y-2">
+            <Label className="text-lg">Peso (kg)</Label>
+            <Input 
+              type="number" 
+              inputMode="decimal"
+              value={weight} 
+              onChange={(e) => setWeight(e.target.value)}
+              className="h-20 text-4xl font-bold text-center bg-secondary border-none"
+              placeholder="0"
+            />
+            {lastWeight && <p className="text-xs text-muted-foreground text-center">Último: {lastWeight}kg</p>}
+          </div>
+        )}
+        <div className={`space-y-2 ${isStretch ? 'col-span-2' : ''}`}>
           <Label className="text-lg">Reps</Label>
           <Input 
             type="number" 
@@ -227,7 +231,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
         />
       </div>
 
-      {aiSuggestion && (
+      {!isStretch && aiSuggestion && (
         <Card className="bg-primary/10 border-primary/20">
           <CardContent className="p-4 flex gap-3">
             <Lightbulb className="text-accent w-6 h-6 shrink-0" />
@@ -240,7 +244,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
       )}
 
       <div className="pt-4 space-y-4">
-        {!aiSuggestion && weight && (reps || initialSeconds > 0) && (
+        {!isStretch && !aiSuggestion && weight && (reps || initialSeconds > 0) && (
           <Button 
             variant="ghost" 
             className="w-full text-accent hover:bg-primary/10"
@@ -277,7 +281,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
           <Button 
             className="w-1/4 h-full flex flex-col items-center justify-center gap-1 text-[10px] rounded-2xl bg-accent text-background hover:bg-accent/90"
             onClick={handleSubmit}
-            disabled={!weight || (!reps && initialSeconds === 0)}
+            disabled={(!isStretch && !weight) || (!reps && initialSeconds === 0)}
           >
             <CheckCircle2 className="w-6 h-6" />
             <span>Hecha</span>

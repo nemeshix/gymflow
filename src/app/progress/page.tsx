@@ -1,13 +1,27 @@
-
 'use client';
 
 import { useWorkoutStore } from '@/app/lib/store';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
-import { Line, LineChart, XAxis, YAxis, ResponsiveContainer, CartesianGrid, Legend } from 'recharts';
+import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from '@/components/ui/chart';
+import { Line, LineChart, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import { ChevronLeft, Printer, TrendingUp, AlertCircle, Zap } from 'lucide-react';
 import Link from 'next/link';
+
+const chartConfig = {
+  weight: {
+    label: "Peso (kg)",
+    color: "hsl(var(--primary))",
+  },
+  effort: {
+    label: "Esfuerzo",
+    color: "hsl(var(--accent))",
+  },
+  pain: {
+    label: "Dolor",
+    color: "hsl(var(--destructive))",
+  },
+} satisfies ChartConfig;
 
 export default function ProgressPage() {
   const { logs, isLoaded } = useWorkoutStore();
@@ -66,15 +80,22 @@ export default function ProgressPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="h-48 p-2">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ChartContainer config={chartConfig}>
                         <LineChart data={data}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                          <XAxis dataKey="date" stroke="#666" fontSize={10} />
-                          <YAxis stroke="#666" fontSize={10} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
+                          <XAxis dataKey="date" stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                          <YAxis stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
                           <ChartTooltip content={<ChartTooltipContent />} />
-                          <Line type="monotone" dataKey="weight" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ fill: 'hsl(var(--primary))' }} />
+                          <Line 
+                            type="monotone" 
+                            dataKey="weight" 
+                            stroke="var(--color-weight)" 
+                            strokeWidth={3} 
+                            dot={{ fill: 'var(--color-weight)' }} 
+                            activeDot={{ r: 6 }}
+                          />
                         </LineChart>
-                      </ResponsiveContainer>
+                      </ChartContainer>
                     </CardContent>
                   </Card>
 
@@ -85,17 +106,31 @@ export default function ProgressPage() {
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="h-48 p-2">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ChartContainer config={chartConfig}>
                         <LineChart data={data}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#333" />
-                          <XAxis dataKey="date" stroke="#666" fontSize={10} />
-                          <YAxis stroke="#666" fontSize={10} domain={[0, 5]} />
+                          <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
+                          <XAxis dataKey="date" stroke="#666" fontSize={10} tickLine={false} axisLine={false} />
+                          <YAxis stroke="#666" fontSize={10} domain={[0, 5]} tickLine={false} axisLine={false} />
                           <ChartTooltip content={<ChartTooltipContent />} />
-                          <Legend />
-                          <Line type="monotone" name="Esfuerzo" dataKey="effort" stroke="hsl(var(--accent))" strokeWidth={2} dot={false} />
-                          <Line type="monotone" name="Dolor" dataKey="pain" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} />
+                          <Legend verticalAlign="top" height={36}/>
+                          <Line 
+                            type="monotone" 
+                            name="Esfuerzo" 
+                            dataKey="effort" 
+                            stroke="var(--color-effort)" 
+                            strokeWidth={2} 
+                            dot={false} 
+                          />
+                          <Line 
+                            type="monotone" 
+                            name="Dolor" 
+                            dataKey="pain" 
+                            stroke="var(--color-pain)" 
+                            strokeWidth={2} 
+                            dot={false} 
+                          />
                         </LineChart>
-                      </ResponsiveContainer>
+                      </ChartContainer>
                     </CardContent>
                   </Card>
                 </div>
@@ -105,7 +140,7 @@ export default function ProgressPage() {
         </div>
       )}
 
-      {/* Hidden view for printing */}
+      {/* Vista oculta para impresión */}
       <div className="hidden print-only p-8 bg-white text-black space-y-6">
         <h1 className="text-4xl font-bold border-b-2 border-black pb-4">Informe de Progreso GymFlow AI</h1>
         <p className="text-sm text-gray-500">Generado el {new Date().toLocaleDateString()}</p>

@@ -1,0 +1,245 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account within the GymFlow AI application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user account. (Primary Key)"
+        },
+        "email": {
+          "type": "string",
+          "description": "Email address of the user.",
+          "format": "email"
+        },
+        "name": {
+          "type": "string",
+          "description": "Full name of the user."
+        },
+        "registrationDate": {
+          "type": "string",
+          "description": "Date and time when the user registered.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "email",
+        "name",
+        "registrationDate"
+      ]
+    },
+    "WorkoutSession": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "WorkoutSession",
+      "type": "object",
+      "description": "Represents a workout session performed by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the workout session. (Primary Key)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to the User who performed this session. (Relationship: User 1:N WorkoutSession)"
+        },
+        "date": {
+          "type": "string",
+          "description": "Date of the workout session.",
+          "format": "date-time"
+        },
+        "routineDay": {
+          "type": "string",
+          "description": "The routine day (A, B, or C) for this session."
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "date",
+        "routineDay"
+      ]
+    },
+    "Exercise": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Exercise",
+      "type": "object",
+      "description": "Represents a specific exercise within a workout routine.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the exercise. (Primary Key)"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the exercise."
+        },
+        "instructions": {
+          "type": "string",
+          "description": "Short instructions for performing the exercise."
+        },
+        "youtubeLink": {
+          "type": "string",
+          "description": "Link to a YouTube video demonstrating the exercise.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "instructions",
+        "youtubeLink"
+      ]
+    },
+    "Set": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Set",
+      "type": "object",
+      "description": "Represents a single set within an exercise during a workout session.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the set. (Primary Key)"
+        },
+        "workoutSessionId": {
+          "type": "string",
+          "description": "Reference to the WorkoutSession this set belongs to. (Relationship: WorkoutSession 1:N Set)"
+        },
+        "exerciseId": {
+          "type": "string",
+          "description": "Reference to the Exercise performed in this set. (Relationship: Exercise 1:N Set)"
+        },
+        "setNumber": {
+          "type": "number",
+          "description": "The set number within the exercise (e.g., 1, 2, 3)."
+        },
+        "targetReps": {
+          "type": "number",
+          "description": "Target number of repetitions for this set."
+        },
+        "weightUsed": {
+          "type": "number",
+          "description": "Weight used for this set in kilograms."
+        },
+        "repsDone": {
+          "type": "number",
+          "description": "Actual number of repetitions completed."
+        },
+        "effortLevel": {
+          "type": "number",
+          "description": "Perceived effort level on a scale of 1-5."
+        },
+        "painLevel": {
+          "type": "number",
+          "description": "Pain level experienced on a scale of 0-5."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Additional notes or comments about the set."
+        }
+      },
+      "required": [
+        "id",
+        "workoutSessionId",
+        "exerciseId",
+        "setNumber",
+        "targetReps",
+        "weightUsed",
+        "repsDone",
+        "effortLevel",
+        "painLevel",
+        "notes"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  The 'userId' parameter corresponds to the Firebase Authentication UID. This structure ensures that only the authenticated user can access their profile data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, matching the Firebase Auth UID."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/workoutSessions/{workoutSessionId}",
+        "definition": {
+          "entityName": "WorkoutSession",
+          "schema": {
+            "$ref": "#/backend/entities/WorkoutSession"
+          },
+          "description": "Stores workout sessions for a specific user. The 'userId' parameter ensures data isolation for each user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, matching the Firebase Auth UID."
+            },
+            {
+              "name": "workoutSessionId",
+              "description": "The unique ID of the workout session."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/exercises/{exerciseId}",
+        "definition": {
+          "entityName": "Exercise",
+          "schema": {
+            "$ref": "#/backend/entities/Exercise"
+          },
+          "description": "Stores exercises, which are global and available to all users. There is no user specific information stored here.",
+          "params": [
+            {
+              "name": "exerciseId",
+              "description": "The unique ID of the exercise."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/users/{userId}/workoutSessions/{workoutSessionId}/sets/{setId}",
+        "definition": {
+          "entityName": "Set",
+          "schema": {
+            "$ref": "#/backend/entities/Set"
+          },
+          "description": "Stores sets performed by a user in a specific workout session. The 'userId' parameter isolates sets to the owning user.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique ID of the user, matching the Firebase Auth UID."
+            },
+            {
+              "name": "workoutSessionId",
+              "description": "The unique ID of the workout session."
+            },
+            {
+              "name": "setId",
+              "description": "The unique ID of the set."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore structure is designed to ensure data security, scalability, and easy debuggability, following the principle of Authorization Independence and other core design principles. Since the user is primarily concerned about the privacy of their own data and the app is single-user, all data is namespaced under the user's ID, which provides implicit ownership and simplifies security rules. \n\nThe structure ensures that only the authenticated user can access their own data, which addresses the user's request for data privacy through login authentication.\n\n*   **Authorization Independence**: Achieved by structuring data under `/users/{userId}`, authorization is based solely on the `request.auth.uid` matching the `userId` path parameter, eliminating the need for `get()` calls in security rules.\n*   **QAPs**: Secure list operations are enabled by segregating data into user-specific collections. The path-based ownership (`/users/{userId}/...`) inherently supports secure listing, as rules can simply check if `request.auth.uid == userId`.\n*   **Single User Data**: The app is designed with a single user assumption, so there is no support or structures for collaborative access. All data is directly owned and accessed by the authenticated user."
+  }
+}

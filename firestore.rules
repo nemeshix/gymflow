@@ -1,0 +1,114 @@
+/**
+ * GymFlow AI - Security Rules Configuration
+ * 
+ * Core Philosophy:
+ * This ruleset implements a strict user-ownership model. The security strategy is built 
+ * around the principle of Path-Based Authorization, where a user's identity (UID) 
+ * is baked into the document path itself (/users/{userId}/...).
+ * 
+ * Data Structure:
+ * - User Profiles: Isolated under /users/{userId}.
+ * - Workout Data: Sessions and Sets are nested subcollections of the user document, 
+ *   ensuring implicit ownership and high-performance list operations.
+ * - Global Library: The /exercises collection contains public reference data 
+ *   accessible to all authenticated users.
+ * 
+ * Key Security Decisions:
+ * - Ownership Enforcement: Every request to a user-scoped path is verified against 
+ *   the Firebase Authentication UID.
+ * - Relational Integrity: On document creation, the rules enforce that internal 
+ *   ID fields (like userId) match the path parameters to prevent data spoofing.
+ * - Public Read-Only: Exercises are globally readable but cannot be modified by users.
+ * - Immutability: Critical relational fields (like IDs) are marked as immutable after 
+ *   creation to maintain database consistency.
+ * 
+ * Denormalization for Authorization:
+ * In this prototype, we rely on the hierarchical path structure. By nesting workout 
+ * data under the user's document, we avoid costly get() calls or complex map lookups, 
+ * as the path itself provides the authorization context.
+ */
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --- HELPER FUNCTIONS ---
+
+    /**
+     * @description Checks if the user is authenticated.
+     */
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    /**
+     * @description Checks if the authenticated user's UID matches the provided ID.
+     */
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    /**
+     * @description Verifies ownership and ensures the document exists for destructive operations.
+     */
+    function isExistingOwner(userId) {
+      return resource != null && isOwner(userId);
+    }
+
+    // --- COLLECTION RULES ---
+
+    /**
+     * @description Rules for User profiles. Enables self-creation and prevents data leakage.
+     * @path /users/{userId}
+     * @allow User 'abc' to (get) /users/abc if signed in.
+     * @deny User 'xyz' from (update) /users/abc.
+     * @principle Ownership and Self-Creation.
+     */
+    match /users/{userId} {
+      allow get, list: if isOwner(userId);
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isExistingOwner(userId);
+
+      /**
+       * @description Rules for WorkoutSessions. Isolated under the owner's user document.
+       * @path /users/{userId}/workoutSessions/{workoutSessionId}
+       * @allow User 'abc' to (list) their own workout sessions.
+       * @deny User 'abc' to (create) a session for user 'xyz'.
+       * @principle Path-based ownership and relational integrity.
+       */
+      match /workoutSessions/{workoutSessionId} {
+        allow get, list: if isOwner(userId);
+        allow create: if isOwner(userId) && request.resource.data.userId == userId;
+        allow update: if isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+        allow delete: if isExistingOwner(userId);
+
+        /**
+         * @description Rules for Sets within a specific workout session.
+         * @path /users/{userId}/workoutSessions/{workoutSessionId}/sets/{setId}
+         * @allow User 'abc' to (update) a set they performed.
+         * @deny Anyone to (get) a set belonging to another user.
+         * @principle Deeply nested ownership verification.
+         */
+        match /sets/{setId} {
+          allow get, list: if isOwner(userId);
+          allow create: if isOwner(userId) && request.resource.data.workoutSessionId == workoutSessionId;
+          allow update: if isExistingOwner(userId) && request.resource.data.workoutSessionId == resource.data.workoutSessionId;
+          allow delete: if isExistingOwner(userId);
+        }
+      }
+    }
+
+    /**
+     * @description Rules for the global Exercise library.
+     * @path /exercises/{exerciseId}
+     * @allow Any signed-in user to (list) exercises.
+     * @deny Any user to (create) or (delete) an exercise (Read-only for clients).
+     * @principle Public consumption with administrative write protection.
+     */
+    match /exercises/{exerciseId} {
+      allow get, list: if isSignedIn();
+      allow create, update, delete: if false; // Admin-only: No public user should modify the exercise database.
+    }
+  }
+}

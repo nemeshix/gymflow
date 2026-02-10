@@ -32,6 +32,24 @@
         "registrationDate"
       ]
     },
+    "WorkoutLog": {
+      "title": "WorkoutLog",
+      "description": "Registro de una serie de ejercicio realizada por el usuario.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date-time", "description": "Fecha y hora del registro" },
+        "day": { "type": "string", "enum": ["A", "B", "C", "S"], "description": "Identificador de la rutina" },
+        "exercise": { "type": "string", "description": "Nombre del ejercicio" },
+        "set": { "type": "number", "description": "Número de serie" },
+        "target_reps": { "type": "string", "description": "Repeticiones objetivo" },
+        "weight_used": { "type": "number", "description": "Peso utilizado en kg" },
+        "reps_done": { "type": "number", "description": "Repeticiones completadas" },
+        "effort_1_5": { "type": "number", "description": "Nivel de esfuerzo (1-5)" },
+        "pain_0_5": { "type": "number", "description": "Nivel de dolor (0-5)" },
+        "notes": { "type": "string", "description": "Notas adicionales" }
+      },
+      "required": ["date", "day", "exercise", "set", "weight_used", "reps_done"]
+    },
     "WorkoutSession": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "WorkoutSession",
@@ -148,7 +166,7 @@
         "setNumber",
         "targetReps",
         "weightUsed",
-        "repsDone",
+        "reps_done",
         "effortLevel",
         "painLevel",
         "notes"
@@ -158,88 +176,39 @@
   "auth": {
     "providers": [
       "password",
-      "anonymous"
+      "google.com"
     ]
   },
   "firestore": {
-    "structure": [
-      {
-        "path": "/users/{userId}",
-        "definition": {
-          "entityName": "User",
-          "schema": {
-            "$ref": "#/backend/entities/User"
-          },
-          "description": "Stores user profile information.  The 'userId' parameter corresponds to the Firebase Authentication UID. This structure ensures that only the authenticated user can access their profile data.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user, matching the Firebase Auth UID."
-            }
-          ]
-        }
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/backend/entities/User"
       },
-      {
-        "path": "/users/{userId}/workoutSessions/{workoutSessionId}",
-        "definition": {
-          "entityName": "WorkoutSession",
-          "schema": {
-            "$ref": "#/backend/entities/WorkoutSession"
-          },
-          "description": "Stores workout sessions for a specific user. The 'userId' parameter ensures data isolation for each user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user, matching the Firebase Auth UID."
-            },
-            {
-              "name": "workoutSessionId",
-              "description": "The unique ID of the workout session."
-            }
-          ]
-        }
+      "description": "Stores user profile information."
+    },
+    "/users/{userId}/logs/{logId}": {
+      "schema": {
+        "$ref": "#/backend/entities/WorkoutLog"
       },
-      {
-        "path": "/exercises/{exerciseId}",
-        "definition": {
-          "entityName": "Exercise",
-          "schema": {
-            "$ref": "#/backend/entities/Exercise"
-          },
-          "description": "Stores exercises, which are global and available to all users. There is no user specific information stored here.",
-          "params": [
-            {
-              "name": "exerciseId",
-              "description": "The unique ID of the exercise."
-            }
-          ]
-        }
+      "description": "Historial de entrenamientos del usuario."
+    },
+    "/exercises/{exerciseId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Exercise"
       },
-      {
-        "path": "/users/{userId}/workoutSessions/{workoutSessionId}/sets/{setId}",
-        "definition": {
-          "entityName": "Set",
-          "schema": {
-            "$ref": "#/backend/entities/Set"
-          },
-          "description": "Stores sets performed by a user in a specific workout session. The 'userId' parameter isolates sets to the owning user.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "The unique ID of the user, matching the Firebase Auth UID."
-            },
-            {
-              "name": "workoutSessionId",
-              "description": "The unique ID of the workout session."
-            },
-            {
-              "name": "setId",
-              "description": "The unique ID of the set."
-            }
-          ]
-        }
-      }
-    ],
-    "reasoning": "The Firestore structure is designed to ensure data security, scalability, and easy debuggability, following the principle of Authorization Independence and other core design principles. Since the user is primarily concerned about the privacy of their own data and the app is single-user, all data is namespaced under the user's ID, which provides implicit ownership and simplifies security rules. \n\nThe structure ensures that only the authenticated user can access their own data, which addresses the user's request for data privacy through login authentication.\n\n*   **Authorization Independence**: Achieved by structuring data under `/users/{userId}`, authorization is based solely on the `request.auth.uid` matching the `userId` path parameter, eliminating the need for `get()` calls in security rules.\n*   **QAPs**: Secure list operations are enabled by segregating data into user-specific collections. The path-based ownership (`/users/{userId}/...`) inherently supports secure listing, as rules can simply check if `request.auth.uid == userId`.\n*   **Single User Data**: The app is designed with a single user assumption, so there is no support or structures for collaborative access. All data is directly owned and accessed by the authenticated user."
+      "description": "Stores exercises, which are global and available to all users."
+    },
+    "/users/{userId}/workoutSessions/{workoutSessionId}": {
+      "schema": {
+        "$ref": "#/backend/entities/WorkoutSession"
+      },
+      "description": "Stores workout sessions for a specific user."
+    },
+    "/users/{userId}/workoutSessions/{workoutSessionId}/sets/{setId}": {
+      "schema": {
+        "$ref": "#/backend/entities/Set"
+      },
+      "description": "Stores sets performed by a user in a specific workout session."
+    }
   }
 }

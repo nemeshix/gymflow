@@ -1,84 +1,49 @@
 /**
  * GymFlow AI - Security Rules Configuration
  * 
- * Core Philosophy:
- * This ruleset implements a strict user-ownership model. The security strategy is built 
- * around the principle of Path-Based Authorization, where a user's identity (UID) 
- * is baked into the document path itself (/users/{userId}/...).
- * 
- * Data Structure:
- * - User Profiles: Isolated under /users/{userId}.
- * - Workout Logs: Individual set entries stored under /users/{userId}/logs/{logId}.
- * - Workout Sessions: Grouped sessions stored under /users/{userId}/workoutSessions/{sessionId}.
- * - Global Library: The /exercises collection contains public reference data accessible to all authenticated users.
+ * Corrección aplicada para permitir el listado de logs por usuario.
  */
 
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // --- HELPER FUNCTIONS ---
+    // --- FUNCIONES DE AYUDA ---
 
-    /**
-     * @description Checks if the user is authenticated.
-     */
     function isSignedIn() {
       return request.auth != null;
     }
 
-    /**
-     * @description Checks if the authenticated user's UID matches the provided ID.
-     */
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
 
-    /**
-     * @description Verifies ownership and ensures the document exists for destructive operations.
-     */
-    function isExistingOwner(userId) {
-      return resource != null && isOwner(userId);
-    }
+    // --- REGLAS DE COLECCIÓN ---
 
-    // --- COLLECTION RULES ---
-
-    /**
-     * @description Rules for User profiles and their private data.
-     */
+    // Acceso a datos de usuario
     match /users/{userId} {
-      allow get, list: if isOwner(userId);
-      allow create: if isOwner(userId);
-      allow update: if isExistingOwner(userId);
-      allow delete: if isExistingOwner(userId);
+      allow get, list, write: if isOwner(userId);
 
-      /**
-       * @description Rules for Workout Logs. This is where the app stores individual set entries.
-       */
+      // Regla específica para la colección de registros (logs)
+      // Esta regla permite listar (/users/UID/logs) y acceder a documentos individuales
       match /logs/{logId} {
-        allow get, list, create, update, delete: if isOwner(userId);
+        allow read, write: if isOwner(userId);
       }
 
-      /**
-       * @description Rules for WorkoutSessions.
-       */
-      match /workoutSessions/{workoutSessionId} {
-        allow get, list, create, update, delete: if isOwner(userId);
-
-        /**
-         * @description Rules for Sets within a specific workout session.
-         */
+      // Otras subcolecciones
+      match /workoutSessions/{sessionId} {
+        allow read, write: if isOwner(userId);
+        
         match /sets/{setId} {
-          allow get, list, create, update, delete: if isOwner(userId);
+          allow read, write: if isOwner(userId);
         }
       }
     }
 
-    /**
-     * @description Rules for the global Exercise library.
-     */
+    // Ejercicios públicos (solo lectura para usuarios autenticados)
     match /exercises/{exerciseId} {
-      allow get, list: if isSignedIn();
-      allow create, update, delete: if false; 
+      allow read: if isSignedIn();
+      allow write: if false; 
     }
   }
 }

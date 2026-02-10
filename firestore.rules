@@ -1,7 +1,7 @@
 /**
  * GymFlow AI - Security Rules Configuration
  * 
- * Corrección aplicada para permitir el listado de logs por usuario.
+ * Se ha añadido una lista blanca de correos electrónicos autorizados.
  */
 
 rules_version = '2';
@@ -14,23 +14,27 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // LISTA BLANCA: Añade aquí los correos autorizados
+    function isAuthorizedUser() {
+      return isSignedIn() && (
+        request.auth.token.email == "abrahammv@gmail.com" ||
+        request.auth.token.email == "tu-otro-correo@gmail.com"
+      );
+    }
+
     function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
+      return isAuthorizedUser() && request.auth.uid == userId;
     }
 
     // --- REGLAS DE COLECCIÓN ---
 
-    // Acceso a datos de usuario
     match /users/{userId} {
       allow get, list, write: if isOwner(userId);
 
-      // Regla específica para la colección de registros (logs)
-      // Esta regla permite listar (/users/UID/logs) y acceder a documentos individuales
       match /logs/{logId} {
         allow read, write: if isOwner(userId);
       }
 
-      // Otras subcolecciones
       match /workoutSessions/{sessionId} {
         allow read, write: if isOwner(userId);
         
@@ -40,9 +44,8 @@ service cloud.firestore {
       }
     }
 
-    // Ejercicios públicos (solo lectura para usuarios autenticados)
     match /exercises/{exerciseId} {
-      allow read: if isSignedIn();
+      allow read: if isAuthorizedUser();
       allow write: if false; 
     }
   }

@@ -6,11 +6,17 @@ import { useWorkoutStore } from '@/app/lib/store';
 import { WorkoutFlow } from '@/app/components/workout/WorkoutFlow';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Dumbbell, TrendingUp, History, Activity, Sparkles, ChevronRight, LogOut } from 'lucide-react';
+import { Dumbbell, TrendingUp, History, Activity, Sparkles, ChevronRight, LogOut, ShieldAlert } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useAuth } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+
+// LISTA BLANCA DE CORREOS (Debe coincidir con firestore.rules)
+const ALLOWED_EMAILS = [
+  'abrahammv@gmail.com',
+  // 'otro-usuario@gmail.com'
+];
 
 export default function Home() {
   const { isLoaded, user } = useWorkoutStore();
@@ -38,6 +44,7 @@ export default function Home() {
     );
   }
 
+  // Pantalla de Login si no hay usuario
   if (!user) {
     return (
       <div className="min-h-svh flex flex-col items-center justify-center p-6 bg-background space-y-8 animate-in fade-in duration-500">
@@ -52,7 +59,7 @@ export default function Home() {
         <Card className="bg-secondary border-none p-8 max-w-sm w-full space-y-6 text-center">
           <div className="space-y-2">
             <h2 className="text-2xl font-headline font-bold">Privado y Seguro</h2>
-            <p className="text-sm text-muted-foreground">Inicia sesión para guardar tu progreso y acceder a tus rutinas personalizadas.</p>
+            <p className="text-sm text-muted-foreground">Inicia sesión con tu cuenta autorizada.</p>
           </div>
           
           <Button 
@@ -68,6 +75,24 @@ export default function Home() {
             Entrar con Google
           </Button>
         </Card>
+      </div>
+    );
+  }
+
+  // Verificación de Lista Blanca
+  const isAuthorized = user.email && ALLOWED_EMAILS.includes(user.email);
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-svh flex flex-col items-center justify-center p-6 bg-background text-center space-y-6">
+        <div className="bg-destructive/10 p-6 rounded-full">
+          <ShieldAlert className="w-16 h-16 text-destructive" />
+        </div>
+        <h1 className="text-3xl font-headline font-bold text-white">Acceso Denegado</h1>
+        <p className="text-muted-foreground max-w-xs">Lo sentimos, el correo <strong>{user.email}</strong> no está en la lista de usuarios autorizados para esta aplicación.</p>
+        <Button variant="secondary" onClick={handleLogout} className="rounded-xl">
+          Cerrar Sesión
+        </Button>
       </div>
     );
   }

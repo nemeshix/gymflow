@@ -1,16 +1,21 @@
-
 'use client';
 
 import { useWorkoutStore } from '@/app/lib/store';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { ChevronLeft, Calendar as CalendarIcon, History } from 'lucide-react';
+import { ChevronLeft, Calendar as CalendarIcon, History, Activity } from 'lucide-react';
 import Link from 'next/link';
 
 export default function HistoryPage() {
-  const { logs, isLoaded, clearLogs } = useWorkoutStore();
+  const { logs, isLoaded } = useWorkoutStore();
 
-  if (!isLoaded) return null;
+  if (!isLoaded) {
+    return (
+      <div className="min-h-svh flex items-center justify-center bg-background text-accent">
+        <Activity className="w-8 h-8 animate-spin" />
+      </div>
+    );
+  }
 
   // Group by date
   const grouped = logs.reduce((acc, log) => {
@@ -64,16 +69,6 @@ export default function HistoryPage() {
               </div>
             </div>
           ))}
-
-          <Button 
-            variant="destructive" 
-            className="w-full mt-12 opacity-50 hover:opacity-100" 
-            onClick={() => {
-              if (confirm("¿Estás seguro de borrar todo el historial?")) clearLogs();
-            }}
-          >
-            Borrar Historial
-          </Button>
         </div>
       )}
     </div>

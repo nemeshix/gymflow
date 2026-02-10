@@ -1,9 +1,17 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
+import { 
+  useUser, 
+  useFirestore, 
+  useCollection, 
+  useMemoFirebase,
+  addDocumentNonBlocking
+} from '@/firebase';
+import { collection, query, orderBy, where, CollectionReference } from 'firebase/firestore';
 
 export type LogEntry = {
+  id?: string;
   date: string;
   day: 'A' | 'B' | 'C' | 'S';
   exercise: string;
@@ -16,54 +24,49 @@ export type LogEntry = {
   notes: string;
 };
 
-const STORAGE_KEY = 'gymflow_logs';
-
 export function useWorkoutStore() {
-  const [logs, setLogs] = useState<LogEntry[]>([]);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const { user, isUserLoading } = useUser();
+  const db = useFirestore();
 
-  useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        setLogs(JSON.parse(saved));
-      } catch (e) {
-        console.error("Failed to load logs", e);
-      }
-    }
-    setIsLoaded(true);
-  }, []);
+  // Memoize the collection reference for the current user
+  const logsCollection = useMemoFirebase(() => {
+    if (!db || !user) return null;
+    return collection(db, 'users', user.uid, 'logs') as CollectionReference<LogEntry>;
+  }, [db, user]);
 
-  const saveLogs = (newLogs: LogEntry[]) => {
-    setLogs(newLogs);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newLogs));
-  };
+  // Memoize the query for all logs ordered by date
+  const logsQuery = useMemoFirebase(() => {
+    if (!logsCollection) return null;
+    return query(logsCollection, orderBy('date', 'desc'));
+  }, [logsCollection]);
+
+  const { data: logs, isLoading: isLogsLoading } = useCollection<LogEntry>(logsQuery);
 
   const addLog = (entry: LogEntry) => {
-    const updated = [...logs, entry];
-    saveLogs(updated);
+    if (!logsCollection) return;
+    addDocumentNonBlocking(logsCollection, entry);
   };
 
   const getLastWeight = (exerciseName: string): number | null => {
-    const exerciseLogs = logs.filter(l => l.exercise === exerciseName);
-    if (exerciseLogs.length === 0) return null;
-    return exerciseLogs[exerciseLogs.length - 1].weight_used;
+    if (!logs) return null;
+    // Since logs are ordered by date DESC, the first one found for this exercise is the latest
+    const lastLog = logs.find(l => l.exercise === exerciseName);
+    return lastLog ? lastLog.weight_used : null;
   };
 
   const getExerciseHistory = (exerciseName: string) => {
-    return logs.filter(l => l.exercise === exerciseName).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  };
-
-  const clearLogs = () => {
-    saveLogs([]);
+    if (!logs) return [];
+    return logs
+      .filter(l => l.exercise === exerciseName)
+      .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   };
 
   return {
-    logs,
-    isLoaded,
+    logs: logs || [],
+    isLoaded: !isUserLoading && !isLogsLoading,
     addLog,
     getLastWeight,
     getExerciseHistory,
-    clearLogs
+    user
   };
 }

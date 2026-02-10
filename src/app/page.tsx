@@ -109,7 +109,7 @@ export default function Home() {
       </section>
 
       <footer className="pt-8 pb-12 text-center text-xs text-muted-foreground flex items-center justify-center gap-1 opacity-50">
-        <Info className="w-3 h-3" /> Enfoque en Cifosis y Artrosis
+        {/* Footer info removed as per user request */}
       </footer>
     </div>
   );

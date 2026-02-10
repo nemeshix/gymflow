@@ -71,7 +71,7 @@ export default function ProgressPage() {
                           <CartesianGrid strokeDasharray="3 3" stroke="#333" />
                           <XAxis dataKey="date" stroke="#666" fontSize={10} />
                           <YAxis stroke="#666" fontSize={10} />
-                          <Tooltip content={<ChartTooltipContent />} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
                           <Line type="monotone" dataKey="weight" stroke="hsl(var(--primary))" strokeWidth={3} dot={{ fill: 'hsl(var(--primary))' }} />
                         </LineChart>
                       </ResponsiveContainer>
@@ -90,7 +90,7 @@ export default function ProgressPage() {
                           <CartesianGrid strokeDasharray="3 3" stroke="#333" />
                           <XAxis dataKey="date" stroke="#666" fontSize={10} />
                           <YAxis stroke="#666" fontSize={10} domain={[0, 5]} />
-                          <Tooltip content={<ChartTooltipContent />} />
+                          <ChartTooltip content={<ChartTooltipContent />} />
                           <Legend />
                           <Line type="monotone" name="Esfuerzo" dataKey="effort" stroke="hsl(var(--accent))" strokeWidth={2} dot={false} />
                           <Line type="monotone" name="Dolor" dataKey="pain" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} />

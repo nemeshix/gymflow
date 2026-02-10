@@ -38,15 +38,20 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
   const timerRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    // Default weight to last used
     setWeight(lastWeight?.toString() || '');
-    setReps('');
+    
+    // Default reps to the target number (extracts first digits from "10-12", "12", "45s", etc.)
+    const targetMatch = exercise.reps.match(/\d+/);
+    setReps(targetMatch ? targetMatch[0] : '');
+    
     setEffort(3);
     setPain(0);
     setNotes('');
     setAiSuggestion(null);
     setSecondsLeft(initialSeconds);
     setTimerRunning(false);
-  }, [currentSet, lastWeight, exercise.id, initialSeconds]);
+  }, [currentSet, lastWeight, exercise.id, initialSeconds, exercise.reps]);
 
   useEffect(() => {
     if (timerRunning && secondsLeft > 0 && !isPaused) {

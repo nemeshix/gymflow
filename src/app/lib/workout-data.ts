@@ -30,7 +30,7 @@ export const ROUTINES: Routine[] = [
     name: 'Día A – Tracción y cadena posterior',
     description: 'Enfoque en espalda, glúteos e isquios.',
     exercises: [
-      { id: 'a1', name: 'Remo polea neutro', sets: 3, reps: '10-12', videoUrl: 'https://www.youtube.com/watch?v=GZbfZ033f74', instructions: 'Espalda recta, tracciona al ombligo.', block: 'Strength' },
+      { id: 'a1', name: 'Chest-Supported Dumbbell Row', sets: 3, reps: '10-12', videoUrl: 'https://www.youtube.com/watch?v=H75im9fAUMc', instructions: 'Pecho apoyado en banco inclinado, tracciona las mancuernas hacia la cadera.', block: 'Strength' },
       { id: 'a2', name: 'Prensa pies altos', sets: 3, reps: '12', videoUrl: 'https://www.youtube.com/watch?v=IZxyjW7MPJQ', instructions: 'Pies arriba para más glúteo.', block: 'Strength' },
       { id: 'a3', name: 'RDL', sets: 3, reps: '10', videoUrl: 'https://www.youtube.com/watch?v=JCX81uoosqM', instructions: 'Bisagra de cadera, espalda neutra.', block: 'Strength' },
       { id: 'a4', name: 'Face pull', sets: 3, reps: '15', videoUrl: 'https://www.youtube.com/watch?v=rep-qVOkqgk', instructions: 'Hacia la frente, abre codos.', block: 'Strength' },

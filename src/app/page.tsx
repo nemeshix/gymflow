@@ -129,7 +129,7 @@ export default function Home() {
 
       <section className="space-y-4">
         <h2 className="text-xl font-headline font-bold flex items-center gap-2">
-          <Dumbbell className="w-5 h-5 text-accent" /> Rutinas de Hoy
+          <Dumbbell className="w-5 h-5 text-accent" /> Tus Rutinas
         </h2>
         <div className="grid gap-4">
           {ROUTINES.map(routine => (

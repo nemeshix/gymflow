@@ -140,22 +140,27 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
       )}
 
       <header className="p-6 pb-2 space-y-4">
-        <div className="flex justify-between items-center">
-          <Button variant="ghost" size="icon" onClick={onCancel}>
-            <X className="w-8 h-8" />
+        <div className="flex justify-between items-center gap-4">
+          <Button 
+            variant="secondary" 
+            size="icon" 
+            onClick={onCancel}
+            className="rounded-full w-12 h-12 bg-secondary text-muted-foreground hover:bg-destructive hover:text-white transition-colors shrink-0"
+          >
+            <X className="w-6 h-6" />
           </Button>
           
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 text-muted-foreground bg-secondary px-4 py-1 rounded-full text-sm font-medium">
-              <TimerIcon className="w-4 h-4" /> {formatTime(elapsedTime)}
-              {isPaused && <Pause className="w-3 h-3 text-accent animate-pulse" />}
+          <div className="flex-grow flex justify-center">
+            <div className="flex items-center gap-2 text-muted-foreground bg-secondary px-6 py-2 rounded-full text-lg font-bold tabular-nums">
+              <TimerIcon className="w-5 h-5" /> {formatTime(elapsedTime)}
+              {isPaused && <Pause className="w-4 h-4 text-accent animate-pulse" />}
             </div>
           </div>
           
           <Sheet open={showExerciseSelector} onOpenChange={setShowExerciseSelector}>
             <SheetTrigger asChild>
-              <Button variant="secondary" size="sm" className="rounded-full bg-accent text-background font-bold px-4">
-                <ListFilter className="w-4 h-4 mr-2" /> {currentExerciseIdx + 1}/{totalExercises}
+              <Button variant="secondary" size="sm" className="rounded-full h-12 bg-accent text-background font-bold px-6 shrink-0">
+                <ListFilter className="w-5 h-5 mr-2" /> {currentExerciseIdx + 1}/{totalExercises}
               </Button>
             </SheetTrigger>
             <SheetContent side="bottom" className="rounded-t-3xl h-[80vh] bg-background border-none p-6 overflow-y-auto">

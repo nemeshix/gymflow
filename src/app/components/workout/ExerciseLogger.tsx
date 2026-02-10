@@ -1,14 +1,14 @@
 
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { LogEntry } from "@/app/lib/store";
 import { suggestWeight } from "@/ai/flows/ai-powered-weight-suggestion";
-import { AlertTriangle, Lightbulb, Play, ChevronRight, MessageSquare, FastForward } from "lucide-react";
+import { AlertTriangle, Lightbulb, Play, ChevronRight, MessageSquare, FastForward, Pause, RotateCcw, Timer } from "lucide-react";
 
 type Props = {
   exercise: any;
@@ -17,9 +17,11 @@ type Props = {
   onLog: (entry: Omit<LogEntry, 'date' | 'day'>) => void;
   onSkip: () => void;
   previousWeights: number[];
+  isPaused: boolean;
+  setIsPaused: (paused: boolean) => void;
 };
 
-export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip, previousWeights }: Props) {
+export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip, previousWeights, isPaused, setIsPaused }: Props) {
   const [weight, setWeight] = useState(lastWeight?.toString() || '');
   const [reps, setReps] = useState('');
   const [effort, setEffort] = useState(3);
@@ -28,6 +30,13 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
   const [aiSuggestion, setAiSuggestion] = useState<{ weight: number, reasoning: string } | null>(null);
   const [loadingAi, setLoadingAi] = useState(false);
 
+  // Timer logic for timed exercises
+  const timeMatch = exercise.reps.match(/(\d+)s/);
+  const initialSeconds = timeMatch ? parseInt(timeMatch[1]) : 0;
+  const [secondsLeft, setSecondsLeft] = useState(initialSeconds);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const timerRef = useRef<NodeJS.Timeout | null>(null);
+
   useEffect(() => {
     setWeight(lastWeight?.toString() || '');
     setReps('');
@@ -35,7 +44,47 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
     setPain(0);
     setNotes('');
     setAiSuggestion(null);
-  }, [currentSet, lastWeight, exercise.id]);
+    setSecondsLeft(initialSeconds);
+    setTimerRunning(false);
+  }, [currentSet, lastWeight, exercise.id, initialSeconds]);
+
+  useEffect(() => {
+    if (timerRunning && secondsLeft > 0 && !isPaused) {
+      timerRef.current = setInterval(() => {
+        setSecondsLeft((prev) => prev - 1);
+      }, 1000);
+    } else {
+      if (timerRef.current) clearInterval(timerRef.current);
+    }
+
+    if (secondsLeft === 0 && timerRunning) {
+      setTimerRunning(false);
+      playBeep();
+    }
+
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [timerRunning, secondsLeft, isPaused]);
+
+  const playBeep = () => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.5);
+    } catch (e) {
+      console.error("Audio error", e);
+    }
+  };
 
   const handleGetSuggestion = async () => {
     if (!weight || !reps) return;
@@ -63,7 +112,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
       set: currentSet,
       target_reps: exercise.reps,
       weight_used: Number(weight),
-      reps_done: Number(reps),
+      reps_done: Number(reps) || (initialSeconds > 0 ? initialSeconds : 0),
       effort_1_5: effort,
       pain_0_5: pain,
       notes: notes
@@ -86,6 +135,36 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
           <Play className="w-8 h-8 text-accent" />
         </a>
       </div>
+
+      {initialSeconds > 0 && (
+        <Card className="bg-accent/5 border-accent/20">
+          <CardContent className="p-6 flex flex-col items-center justify-center space-y-4">
+            <div className="text-6xl font-headline font-bold text-accent tabular-nums">
+              {secondsLeft}s
+            </div>
+            <div className="flex gap-4">
+              <Button 
+                variant="outline" 
+                size="icon" 
+                className="rounded-full border-accent text-accent"
+                onClick={() => setSecondsLeft(initialSeconds)}
+              >
+                <RotateCcw className="w-4 h-4" />
+              </Button>
+              <Button 
+                className="rounded-full w-24 bg-accent text-background font-bold"
+                onClick={() => {
+                  setTimerRunning(!timerRunning);
+                  if (isPaused) setIsPaused(false);
+                }}
+              >
+                {timerRunning ? <Pause className="mr-2 w-4 h-4" /> : <Play className="mr-2 w-4 h-4" />}
+                {timerRunning ? 'Pausar' : 'Empezar'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
@@ -173,7 +252,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
       )}
 
       <div className="pt-4 space-y-3">
-        {!aiSuggestion && weight && reps && (
+        {!aiSuggestion && weight && (reps || initialSeconds > 0) && (
           <Button 
             variant="ghost" 
             className="w-full text-accent hover:bg-primary/10"
@@ -186,18 +265,28 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
         <div className="flex gap-3">
           <Button 
             variant="secondary"
-            className="h-20 w-24 rounded-2xl flex flex-col gap-1 text-xs"
+            className="h-20 w-16 rounded-2xl flex flex-col gap-1 text-[10px]"
             onClick={onSkip}
           >
-            <FastForward className="w-6 h-6" />
+            <FastForward className="w-5 h-5" />
             Saltar
           </Button>
+          
           <Button 
-            className="flex-1 h-20 text-2xl font-headline font-bold rounded-2xl bg-accent text-background hover:bg-accent/90 shadow-xl active:scale-[0.98] transition-transform"
-            onClick={handleSubmit}
-            disabled={!weight || !reps}
+            variant="secondary"
+            className={`h-20 w-16 rounded-2xl flex flex-col gap-1 text-[10px] ${isPaused ? 'bg-accent text-background' : ''}`}
+            onClick={() => setIsPaused(!isPaused)}
           >
-            Serie Hecha <ChevronRight className="ml-2 w-8 h-8" />
+            {isPaused ? <Play className="w-5 h-5" /> : <Pause className="w-5 h-5" />}
+            {isPaused ? 'Seguir' : 'Pausa'}
+          </Button>
+
+          <Button 
+            className="flex-1 h-20 text-xl font-headline font-bold rounded-2xl bg-accent text-background hover:bg-accent/90 shadow-xl active:scale-[0.98] transition-transform"
+            onClick={handleSubmit}
+            disabled={!weight || (!reps && initialSeconds === 0)}
+          >
+            Serie Hecha <ChevronRight className="ml-2 w-6 h-6" />
           </Button>
         </div>
       </div>

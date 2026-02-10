@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
@@ -6,7 +7,7 @@ import { useWorkoutStore, LogEntry } from '@/app/lib/store';
 import { ExerciseLogger } from './ExerciseLogger';
 import { RestTimer } from './RestTimer';
 import { Button } from '@/components/ui/button';
-import { X, CheckCircle2, ChevronLeft, Timer as TimerIcon, ListFilter, Pause, Play } from 'lucide-react';
+import { X, CheckCircle2, Timer as TimerIcon, ListFilter, Pause, Play } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import {
   Sheet,
@@ -136,23 +137,6 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
         />
       )}
 
-      {isPaused && (
-        <div className="fixed inset-0 z-[100] bg-background/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-300">
-          <div className="bg-accent/20 p-8 rounded-full mb-6">
-            <Pause className="w-16 h-16 text-accent animate-pulse" />
-          </div>
-          <h2 className="text-4xl font-headline font-bold text-white mb-2 uppercase tracking-tighter">Entreno en Pausa</h2>
-          <p className="text-muted-foreground mb-12 max-w-xs">El tiempo se ha detenido. Tómate el descanso que necesites.</p>
-          <Button 
-            size="lg" 
-            className="w-full max-w-xs h-20 text-2xl font-headline font-bold bg-accent text-background rounded-2xl shadow-2xl hover:bg-accent/90"
-            onClick={() => setIsPaused(false)}
-          >
-            <Play className="mr-2 h-8 w-8 fill-current" /> Continuar
-          </Button>
-        </div>
-      )}
-
       <header className="p-6 pb-2 space-y-4">
         <div className="flex justify-between items-center">
           <Button variant="ghost" size="icon" onClick={onCancel}>
@@ -162,15 +146,8 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2 text-muted-foreground bg-secondary px-4 py-1 rounded-full text-sm font-medium">
               <TimerIcon className="w-4 h-4" /> {formatTime(elapsedTime)}
+              {isPaused && <Pause className="w-3 h-3 text-accent animate-pulse" />}
             </div>
-            <Button 
-              variant="secondary" 
-              size="icon" 
-              className="rounded-full w-8 h-8 bg-secondary"
-              onClick={() => setIsPaused(true)}
-            >
-              <Pause className="w-4 h-4" />
-            </Button>
           </div>
           
           <Sheet open={showExerciseSelector} onOpenChange={setShowExerciseSelector}>
@@ -219,6 +196,8 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
           previousWeights={logs.filter(l => l.exercise === currentExercise.name).map(l => l.weight_used)}
           onLog={handleLogSet}
           onSkip={handleSkipSet}
+          isPaused={isPaused}
+          setIsPaused={setIsPaused}
         />
       </div>
     </div>

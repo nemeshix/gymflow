@@ -1,9 +1,10 @@
+
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Timer, SkipForward, ArrowRight } from "lucide-react";
+import { SkipForward } from "lucide-react";
 
 type Props = {
   duration?: number;
@@ -17,29 +18,41 @@ type Props = {
 export function RestTimer({ duration = 60, paused = false, onComplete, nextExerciseName, nextSet, totalSets }: Props) {
   const [timeLeft, setTimeLeft] = useState(duration);
 
+  const playBeep = useCallback(() => {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, ctx.currentTime);
+      gain.gain.setValueAtTime(0, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.5);
+    } catch (e) {
+      console.error("Audio error", e);
+    }
+  }, []);
+
   useEffect(() => {
-    // Si está en pausa o ya terminó, no iniciamos el intervalo
     if (paused || timeLeft <= 0) return;
 
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          return 0;
-        }
-        return prev - 1;
-      });
+      setTimeLeft((prev) => prev - 1);
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [paused, duration]); // Solo reinicia si cambia la pausa o la duración inicial
+  }, [paused, timeLeft]);
 
-  // Efecto separado para manejar la finalización y evitar loops de renderizado
   useEffect(() => {
     if (timeLeft === 0 && !paused) {
+      playBeep();
       onComplete();
     }
-  }, [timeLeft, onComplete, paused]);
+  }, [timeLeft, onComplete, paused, playBeep]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-md p-6">

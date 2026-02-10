@@ -5,7 +5,7 @@ import { useState, useEffect } from 'react';
 
 export type LogEntry = {
   date: string;
-  day: 'A' | 'B' | 'C';
+  day: 'A' | 'B' | 'C' | 'S';
   exercise: string;
   set: number;
   target_reps: string;

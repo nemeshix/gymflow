@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { Routine, STRETCHES } from '@/app/lib/workout-data';
+import { Routine } from '@/app/lib/workout-data';
 import { useWorkoutStore, LogEntry } from '@/app/lib/store';
 import { ExerciseLogger } from './ExerciseLogger';
 import { RestTimer } from './RestTimer';
@@ -33,7 +33,7 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
   const [elapsedTime, setElapsedTime] = useState(0);
   const [showExerciseSelector, setShowExerciseSelector] = useState(false);
 
-  const allExercises = [...routine.exercises, ...STRETCHES];
+  const allExercises = routine.exercises;
   const currentExercise = allExercises[currentExerciseIdx];
 
   const totalExercises = allExercises.length;
@@ -67,7 +67,7 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
         setIsComplete(true);
       }
     }
-  }, [currentSet, currentExercise.sets, currentExerciseIdx, totalExercises]);
+  }, [currentSet, currentExercise?.sets, currentExerciseIdx, totalExercises]);
 
   const handleLogSet = useCallback((entry: Omit<LogEntry, 'date' | 'day'>) => {
     const fullEntry: LogEntry = {
@@ -181,7 +181,7 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
         </div>
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground uppercase tracking-widest font-bold">
-            <span className="text-accent">{currentExercise.block}</span>
+            <span className="text-accent">{currentExercise?.block}</span>
             <span>{Math.round(progressPercent)}% completado</span>
           </div>
           <Progress value={progressPercent} className="h-1 bg-secondary" />
@@ -192,8 +192,8 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
         <ExerciseLogger 
           exercise={currentExercise}
           currentSet={currentSet}
-          lastWeight={getLastWeight(currentExercise.name)}
-          previousWeights={logs.filter(l => l.exercise === currentExercise.name).map(l => l.weight_used)}
+          lastWeight={getLastWeight(currentExercise?.name)}
+          previousWeights={logs.filter(l => l.exercise === currentExercise?.name).map(l => l.weight_used)}
           onLog={handleLogSet}
           onSkip={handleSkipSet}
           isPaused={isPaused}

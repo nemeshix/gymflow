@@ -2,12 +2,12 @@
 'use client';
 
 import { useState } from 'react';
-import { ROUTINES, Routine } from '@/app/lib/workout-data';
+import { ROUTINES, STRETCH_ROUTINE, Routine } from '@/app/lib/workout-data';
 import { useWorkoutStore } from '@/app/lib/store';
 import { WorkoutFlow } from '@/app/components/workout/WorkoutFlow';
 import { Button } from '@/components/ui/button';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
-import { Dumbbell, TrendingUp, History, Info, ChevronRight, Activity } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Dumbbell, TrendingUp, History, Info, ChevronRight, Activity, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -71,6 +71,26 @@ export default function Home() {
             </Card>
           ))}
         </div>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-headline font-bold flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-accent" /> Estiramientos
+        </h2>
+        <Card 
+          className="bg-primary/10 border-dashed border-primary/30 hover:bg-primary/20 transition-all active:scale-95 cursor-pointer"
+          onClick={() => setSelectedRoutine(STRETCH_ROUTINE)}
+        >
+          <CardHeader className="p-5">
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle className="text-2xl font-headline text-white">Sesión de Movilidad</CardTitle>
+                <CardDescription className="text-muted-foreground">Relajación y flexibilidad post-entreno.</CardDescription>
+              </div>
+              <ChevronRight className="text-accent" />
+            </div>
+          </CardHeader>
+        </Card>
       </section>
 
       <section className="grid grid-cols-2 gap-4">

@@ -10,7 +10,7 @@ export type Exercise = {
 };
 
 export type Routine = {
-  id: 'A' | 'B' | 'C';
+  id: 'A' | 'B' | 'C' | 'S';
   name: string;
   description: string;
   exercises: Exercise[];
@@ -62,6 +62,13 @@ export const ROUTINES: Routine[] = [
     ]
   }
 ];
+
+export const STRETCH_ROUTINE: Routine = {
+  id: 'S',
+  name: 'Sesión de Estiramientos',
+  description: 'Rutina de movilidad y relajación post-entrenamiento.',
+  exercises: STRETCHES
+};
 
 export const WORKOUT_BLOCKS = [
   { name: 'Calentamiento', duration: 5 },

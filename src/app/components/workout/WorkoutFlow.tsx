@@ -7,7 +7,7 @@ import { useWorkoutStore, LogEntry } from '@/app/lib/store';
 import { ExerciseLogger } from './ExerciseLogger';
 import { RestTimer } from './RestTimer';
 import { Button } from '@/components/ui/button';
-import { X, CheckCircle2, Timer as TimerIcon, ListFilter, Pause, Play } from 'lucide-react';
+import { X, CheckCircle2, Timer as TimerIcon, ListFilter, Pause } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import {
   Sheet,
@@ -27,7 +27,7 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
   const [currentExerciseIdx, setCurrentExerciseIdx] = useState(0);
   const [currentSet, setCurrentSet] = useState(1);
   const [isResting, setIsResting] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
+  const [isPaused, setIsPaused] = useState(true);
   const [sessionLogs, setSessionLogs] = useState<LogEntry[]>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
@@ -40,13 +40,13 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
   const progressPercent = (currentExerciseIdx / totalExercises) * 100;
 
   useEffect(() => {
-    if (isPaused || isComplete) return;
+    if (isPaused || isComplete || isResting) return;
 
     const timer = setInterval(() => {
       setElapsedTime(prev => prev + 1);
     }, 1000);
     return () => clearInterval(timer);
-  }, [isPaused, isComplete]);
+  }, [isPaused, isComplete, isResting]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -88,11 +88,13 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
     setCurrentExerciseIdx(index);
     setCurrentSet(1);
     setIsResting(false);
+    setIsPaused(true);
     setShowExerciseSelector(false);
   };
 
   const handleRestComplete = useCallback(() => {
     setIsResting(false);
+    setIsPaused(true); // Ensure session is paused when starting next set until manual start
   }, []);
 
   if (isComplete) {

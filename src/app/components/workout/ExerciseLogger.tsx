@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { LogEntry } from "@/app/lib/store";
 import { suggestWeight } from "@/ai/flows/ai-powered-weight-suggestion";
-import { AlertTriangle, Lightbulb, Play, ChevronRight, MessageSquare, FastForward, Pause, RotateCcw, Timer } from "lucide-react";
+import { AlertTriangle, Lightbulb, Play, MessageSquare, FastForward, Pause, CheckCircle2 } from "lucide-react";
 
 type Props = {
   exercise: any;
@@ -138,30 +138,13 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
 
       {initialSeconds > 0 && (
         <Card className="bg-accent/5 border-accent/20">
-          <CardContent className="p-6 flex flex-col items-center justify-center space-y-4">
-            <div className="text-6xl font-headline font-bold text-accent tabular-nums">
+          <CardContent className="p-8 flex flex-col items-center justify-center">
+            <div className="text-7xl font-headline font-bold text-accent tabular-nums">
               {secondsLeft}s
             </div>
-            <div className="flex gap-4">
-              <Button 
-                variant="outline" 
-                size="icon" 
-                className="rounded-full border-accent text-accent"
-                onClick={() => setSecondsLeft(initialSeconds)}
-              >
-                <RotateCcw className="w-4 h-4" />
-              </Button>
-              <Button 
-                className="rounded-full w-24 bg-accent text-background font-bold"
-                onClick={() => {
-                  setTimerRunning(!timerRunning);
-                  if (isPaused) setIsPaused(false);
-                }}
-              >
-                {timerRunning ? <Pause className="mr-2 w-4 h-4" /> : <Play className="mr-2 w-4 h-4" />}
-                {timerRunning ? 'Pausar' : 'Empezar'}
-              </Button>
-            </div>
+            {isPaused && (
+              <p className="text-accent text-sm font-bold animate-pulse mt-2 uppercase tracking-widest">Pausado</p>
+            )}
           </CardContent>
         </Card>
       )}
@@ -251,7 +234,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
         </Card>
       )}
 
-      <div className="pt-4 space-y-3">
+      <div className="pt-4 space-y-4">
         {!aiSuggestion && weight && (reps || initialSeconds > 0) && (
           <Button 
             variant="ghost" 
@@ -262,31 +245,37 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip
             {loadingAi ? 'Analizando...' : '¿Qué peso uso ahora? (IA)'}
           </Button>
         )}
-        <div className="flex gap-3">
+        
+        <div className="flex gap-2 h-24 items-center">
           <Button 
             variant="secondary"
-            className="h-20 w-16 rounded-2xl flex flex-col gap-1 text-[10px]"
+            className="w-1/4 h-full rounded-2xl flex flex-col items-center justify-center gap-1 text-[10px]"
             onClick={onSkip}
           >
-            <FastForward className="w-5 h-5" />
-            Saltar
+            <FastForward className="w-6 h-6" />
+            <span>Saltar</span>
           </Button>
           
           <Button 
-            variant="secondary"
-            className={`h-20 w-16 rounded-2xl flex flex-col gap-1 text-[10px] ${isPaused ? 'bg-accent text-background' : ''}`}
-            onClick={() => setIsPaused(!isPaused)}
+            className={`w-1/2 h-full text-2xl font-headline font-bold rounded-2xl shadow-2xl active:scale-95 transition-all ${isPaused ? 'bg-accent text-background animate-pulse' : 'bg-secondary text-white'}`}
+            onClick={() => {
+              if (initialSeconds > 0) {
+                setTimerRunning(isPaused);
+              }
+              setIsPaused(!isPaused);
+            }}
           >
-            {isPaused ? <Play className="w-5 h-5" /> : <Pause className="w-5 h-5" />}
-            {isPaused ? 'Seguir' : 'Pausa'}
+            {isPaused ? <Play className="mr-2 w-8 h-8 fill-current" /> : <Pause className="mr-2 w-8 h-8 fill-current" />}
+            {isPaused ? 'EMPEZAR' : 'PAUSAR'}
           </Button>
 
           <Button 
-            className="flex-1 h-20 text-xl font-headline font-bold rounded-2xl bg-accent text-background hover:bg-accent/90 shadow-xl active:scale-[0.98] transition-transform"
+            className="w-1/4 h-full flex flex-col items-center justify-center gap-1 text-[10px] rounded-2xl bg-accent text-background hover:bg-accent/90"
             onClick={handleSubmit}
             disabled={!weight || (!reps && initialSeconds === 0)}
           >
-            Serie Hecha <ChevronRight className="ml-2 w-6 h-6" />
+            <CheckCircle2 className="w-6 h-6" />
+            <span>Hecha</span>
           </Button>
         </div>
       </div>

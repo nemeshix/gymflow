@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -19,18 +18,27 @@ export function RestTimer({ duration = 60, paused = false, onComplete, nextExerc
   const [timeLeft, setTimeLeft] = useState(duration);
 
   useEffect(() => {
-    if (paused) return;
-    
-    if (timeLeft <= 0) {
-      onComplete();
-      return;
-    }
+    // Si está en pausa o ya terminó, no iniciamos el intervalo
+    if (paused || timeLeft <= 0) return;
 
     const timer = setInterval(() => {
-      setTimeLeft(prev => prev - 1);
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
 
     return () => clearInterval(timer);
+  }, [paused, duration]); // Solo reinicia si cambia la pausa o la duración inicial
+
+  // Efecto separado para manejar la finalización y evitar loops de renderizado
+  useEffect(() => {
+    if (timeLeft === 0 && !paused) {
+      onComplete();
+    }
   }, [timeLeft, onComplete, paused]);
 
   return (
@@ -39,11 +47,11 @@ export function RestTimer({ duration = 60, paused = false, onComplete, nextExerc
         
         <Card className="bg-secondary/50 border-accent/20 backdrop-blur-sm">
           <CardContent className="p-4 flex items-center justify-between">
-            <div className="text-left">
+            <div className="text-left overflow-hidden">
               <p className="text-xs text-accent font-bold uppercase tracking-widest mb-1">Próximo</p>
-              <p className="text-xl font-headline font-bold text-white truncate max-w-[200px]">{nextExerciseName}</p>
+              <p className="text-xl font-headline font-bold text-white truncate pr-2">{nextExerciseName}</p>
             </div>
-            <div className="text-right">
+            <div className="text-right shrink-0 border-l border-white/10 pl-4">
               <p className="text-xs text-muted-foreground uppercase">Serie</p>
               <p className="text-xl font-headline font-bold text-accent">{nextSet}/{totalSets}</p>
             </div>

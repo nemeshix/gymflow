@@ -1,7 +1,6 @@
-
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Routine, STRETCHES } from '@/app/lib/workout-data';
 import { useWorkoutStore, LogEntry } from '@/app/lib/store';
 import { ExerciseLogger } from './ExerciseLogger';
@@ -16,7 +15,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from '@/lib/utils';
 
 type Props = {
   routine: Routine;
@@ -55,41 +53,46 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleLogSet = (entry: Omit<LogEntry, 'date' | 'day'>) => {
-    const fullEntry: LogEntry = {
-      ...entry,
-      date: new Date().toISOString(),
-      day: routine.id,
-    };
-    addLog(fullEntry);
-    setSessionLogs([...sessionLogs, fullEntry]);
-    goToNext();
-  };
-
-  const handleSkipSet = () => {
-    goToNext();
-  };
-
-  const goToNext = () => {
+  const goToNext = useCallback(() => {
     if (currentSet < currentExercise.sets) {
-      setCurrentSet(currentSet + 1);
+      setCurrentSet(prev => prev + 1);
       setIsResting(true);
     } else {
       if (currentExerciseIdx < totalExercises - 1) {
-        setCurrentExerciseIdx(currentExerciseIdx + 1);
+        setCurrentExerciseIdx(prev => prev + 1);
         setCurrentSet(1);
         setIsResting(true);
       } else {
         setIsComplete(true);
       }
     }
-  };
+  }, [currentSet, currentExercise.sets, currentExerciseIdx, totalExercises]);
+
+  const handleLogSet = useCallback((entry: Omit<LogEntry, 'date' | 'day'>) => {
+    const fullEntry: LogEntry = {
+      ...entry,
+      date: new Date().toISOString(),
+      day: routine.id,
+    };
+    addLog(fullEntry);
+    setSessionLogs(prev => [...prev, fullEntry]);
+    goToNext();
+  }, [routine.id, addLog, goToNext]);
+
+  const handleSkipSet = useCallback(() => {
+    goToNext();
+  }, [goToNext]);
 
   const handleJumpToExercise = (index: number) => {
     setCurrentExerciseIdx(index);
     setCurrentSet(1);
+    setIsResting(false);
     setShowExerciseSelector(false);
   };
+
+  const handleRestComplete = useCallback(() => {
+    setIsResting(false);
+  }, []);
 
   if (isComplete) {
     return (
@@ -126,7 +129,7 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
       {isResting && (
         <RestTimer 
           paused={isPaused} 
-          onComplete={() => setIsResting(false)} 
+          onComplete={handleRestComplete} 
           nextExerciseName={currentExercise.name}
           nextSet={currentSet}
           totalSets={currentExercise.sets}

@@ -1,0 +1,23 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "gym-hero",
+      "description": "Professional gym environment",
+      "imageUrl": "https://picsum.photos/seed/gym1/800/600",
+      "imageHint": "gym fitness"
+    },
+    {
+      "id": "exercise-pull",
+      "description": "Seated cable row",
+      "imageUrl": "https://picsum.photos/seed/pull/400/300",
+      "imageHint": "cable row"
+    },
+    {
+      "id": "exercise-push",
+      "description": "Dumbbell press",
+      "imageUrl": "https://picsum.photos/seed/push/400/300",
+      "imageHint": "dumbbell press"
+    }
+  ]
+}

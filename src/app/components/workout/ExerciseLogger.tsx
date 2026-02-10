@@ -1,0 +1,194 @@
+
+'use client';
+
+import { useState, useEffect } from 'react';
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent } from "@/components/ui/card";
+import { LogEntry } from "@/app/lib/store";
+import { suggestWeight } from "@/ai/flows/ai-powered-weight-suggestion";
+import { AlertTriangle, Lightbulb, Play, ChevronRight, MessageSquare } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+
+type Props = {
+  exercise: any;
+  currentSet: number;
+  lastWeight: number | null;
+  onLog: (entry: Omit<LogEntry, 'date' | 'day'>) => void;
+  previousWeights: number[];
+};
+
+export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previousWeights }: Props) {
+  const [weight, setWeight] = useState(lastWeight?.toString() || '');
+  const [reps, setReps] = useState('');
+  const [effort, setEffort] = useState(3);
+  const [pain, setPain] = useState(0);
+  const [notes, setNotes] = useState('');
+  const [aiSuggestion, setAiSuggestion] = useState<{ weight: number, reasoning: string } | null>(null);
+  const [loadingAi, setLoadingAi] = useState(false);
+
+  useEffect(() => {
+    setWeight(lastWeight?.toString() || '');
+    setReps('');
+    setEffort(3);
+    setPain(0);
+    setNotes('');
+    setAiSuggestion(null);
+  }, [currentSet, lastWeight]);
+
+  const handleGetSuggestion = async () => {
+    if (!weight || !reps) return;
+    setLoadingAi(true);
+    try {
+      const result = await suggestWeight({
+        exercise: exercise.name,
+        lastWeightUsed: Number(weight),
+        repsDone: Number(reps),
+        effort1To5: effort,
+        pain0To5: pain,
+        previousWeights: previousWeights,
+      });
+      setAiSuggestion({ weight: result.suggestedWeight, reasoning: result.reasoning });
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setLoadingAi(false);
+    }
+  };
+
+  const handleSubmit = () => {
+    onLog({
+      exercise: exercise.name,
+      set: currentSet,
+      target_reps: exercise.reps,
+      weight_used: Number(weight),
+      reps_done: Number(reps),
+      effort_1_5: effort,
+      pain_0_5: pain,
+      notes: notes
+    });
+  };
+
+  return (
+    <div className="space-y-6 animate-in slide-in-from-right-4 duration-300">
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-3xl font-headline font-bold text-white mb-2">{exercise.name}</h2>
+          <p className="text-muted-foreground">{exercise.instructions}</p>
+        </div>
+        <a 
+          href={exercise.videoUrl} 
+          target="_blank" 
+          rel="noopener noreferrer"
+          className="bg-secondary p-3 rounded-full hover:bg-muted transition-colors"
+        >
+          <Play className="w-8 h-8 text-accent" />
+        </a>
+      </div>
+
+      <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label className="text-lg">Peso (kg)</Label>
+          <Input 
+            type="number" 
+            value={weight} 
+            onChange={(e) => setWeight(e.target.value)}
+            className="h-20 text-4xl font-bold text-center bg-secondary border-none"
+            placeholder="0"
+          />
+          {lastWeight && <p className="text-xs text-muted-foreground text-center">Último: {lastWeight}kg</p>}
+        </div>
+        <div className="space-y-2">
+          <Label className="text-lg">Reps</Label>
+          <Input 
+            type="number" 
+            value={reps} 
+            onChange={(e) => setReps(e.target.value)}
+            className="h-20 text-4xl font-bold text-center bg-secondary border-none"
+            placeholder={exercise.reps}
+          />
+          <p className="text-xs text-muted-foreground text-center">Objetivo: {exercise.reps}</p>
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <Label className="text-lg block">Esfuerzo (1-5)</Label>
+        <div className="flex justify-between gap-2">
+          {[1, 2, 3, 4, 5].map(v => (
+            <button
+              key={v}
+              onClick={() => setEffort(v)}
+              className={`flex-1 py-4 rounded-xl text-xl font-bold transition-all ${effort === v ? 'bg-primary text-white scale-105 shadow-lg' : 'bg-secondary text-muted-foreground'}`}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-4">
+        <Label className="text-lg block">Dolor (0-5)</Label>
+        <div className="flex justify-between gap-2">
+          {[0, 1, 2, 3, 4, 5].map(v => (
+            <button
+              key={v}
+              onClick={() => setPain(v)}
+              className={`flex-1 py-4 rounded-xl text-xl font-bold transition-all ${pain === v ? (v >= 4 ? 'bg-destructive text-white' : 'bg-accent text-background') : 'bg-secondary text-muted-foreground'}`}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+        {pain >= 4 && (
+          <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-xl flex items-center gap-3 animate-pulse">
+            <AlertTriangle className="text-destructive w-6 h-6 shrink-0" />
+            <p className="text-destructive font-medium text-sm">Reduce peso o rango de movimiento inmediatamente.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label className="text-lg flex items-center gap-2"><MessageSquare className="w-4 h-4" /> Notas</Label>
+        <Input 
+          value={notes} 
+          onChange={(e) => setNotes(e.target.value)} 
+          className="bg-secondary border-none h-12"
+          placeholder="Opcional..."
+        />
+      </div>
+
+      {aiSuggestion && (
+        <Card className="bg-primary/10 border-primary/20">
+          <CardContent className="p-4 flex gap-3">
+            <Lightbulb className="text-accent w-6 h-6 shrink-0" />
+            <div>
+              <p className="font-bold text-accent">Sugerencia: {aiSuggestion.weight}kg</p>
+              <p className="text-sm text-muted-foreground leading-snug">{aiSuggestion.reasoning}</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="pt-4 space-y-3">
+        {!aiSuggestion && weight && reps && (
+          <Button 
+            variant="ghost" 
+            className="w-full text-accent hover:bg-primary/10"
+            onClick={handleGetSuggestion}
+            disabled={loadingAi}
+          >
+            {loadingAi ? 'Analizando...' : '¿Qué peso uso ahora? (IA)'}
+          </Button>
+        )}
+        <Button 
+          className="w-full py-10 text-2xl font-headline font-bold rounded-2xl bg-accent text-background hover:bg-accent/90"
+          onClick={handleSubmit}
+          disabled={!weight || !reps}
+        >
+          Siguiente Serie <ChevronRight className="ml-2 w-8 h-8" />
+        </Button>
+      </div>
+    </div>
+  );
+}

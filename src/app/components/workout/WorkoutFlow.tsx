@@ -2,13 +2,20 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { Routine, STRETCHES, WORKOUT_BLOCKS } from '@/app/lib/workout-data';
+import { Routine, STRETCHES } from '@/app/lib/workout-data';
 import { useWorkoutStore, LogEntry } from '@/app/lib/store';
 import { ExerciseLogger } from './ExerciseLogger';
 import { RestTimer } from './RestTimer';
 import { Button } from '@/components/ui/button';
-import { X, CheckCircle2, ChevronLeft, Timer as TimerIcon } from 'lucide-react';
+import { X, CheckCircle2, ChevronLeft, Timer as TimerIcon, ListFilter } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
 type Props = {
   routine: Routine;
@@ -23,13 +30,12 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
   const [sessionLogs, setSessionLogs] = useState<LogEntry[]>([]);
   const [isComplete, setIsComplete] = useState(false);
   const [elapsedTime, setElapsedTime] = useState(0);
+  const [showExerciseSelector, setShowExerciseSelector] = useState(false);
 
-  const isStretchBlock = currentExerciseIdx >= routine.exercises.length;
-  const currentExercise = isStretchBlock 
-    ? STRETCHES[currentExerciseIdx - routine.exercises.length]
-    : routine.exercises[currentExerciseIdx];
+  const allExercises = [...routine.exercises, ...STRETCHES];
+  const currentExercise = allExercises[currentExerciseIdx];
 
-  const totalExercises = routine.exercises.length + STRETCHES.length;
+  const totalExercises = allExercises.length;
   const progressPercent = (currentExerciseIdx / totalExercises) * 100;
 
   useEffect(() => {
@@ -53,7 +59,14 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
     };
     addLog(fullEntry);
     setSessionLogs([...sessionLogs, fullEntry]);
+    goToNext();
+  };
 
+  const handleSkipSet = () => {
+    goToNext();
+  };
+
+  const goToNext = () => {
     if (currentSet < currentExercise.sets) {
       setCurrentSet(currentSet + 1);
       setIsResting(true);
@@ -66,6 +79,12 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
         setIsComplete(true);
       }
     }
+  };
+
+  const handleJumpToExercise = (index: number) => {
+    setCurrentExerciseIdx(index);
+    setCurrentSet(1);
+    setShowExerciseSelector(false);
   };
 
   if (isComplete) {
@@ -112,11 +131,39 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
           <div className="flex items-center gap-2 text-muted-foreground bg-secondary px-4 py-1 rounded-full text-sm font-medium">
             <TimerIcon className="w-4 h-4" /> {formatTime(elapsedTime)}
           </div>
-          <div className="text-accent font-headline font-bold">SET {currentSet}/{currentExercise.sets}</div>
+          
+          <Sheet open={showExerciseSelector} onOpenChange={setShowExerciseSelector}>
+            <SheetTrigger asChild>
+              <Button variant="secondary" size="sm" className="rounded-full bg-accent text-background font-bold px-4">
+                <ListFilter className="w-4 h-4 mr-2" /> {currentExerciseIdx + 1}/{totalExercises}
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="bottom" className="rounded-t-3xl h-[80vh] bg-background border-none p-6 overflow-y-auto">
+              <SheetHeader className="mb-6">
+                <SheetTitle className="text-2xl font-headline text-accent">Elegir Ejercicio</SheetTitle>
+              </SheetHeader>
+              <div className="grid gap-3">
+                {allExercises.map((ex, idx) => (
+                  <Button
+                    key={ex.id}
+                    variant={idx === currentExerciseIdx ? "default" : "secondary"}
+                    className={`justify-start h-16 rounded-2xl px-4 text-lg ${idx === currentExerciseIdx ? 'bg-primary' : 'bg-secondary'}`}
+                    onClick={() => handleJumpToExercise(idx)}
+                  >
+                    <span className="w-8 text-muted-foreground font-mono">{idx + 1}</span>
+                    <div className="text-left overflow-hidden">
+                      <p className="font-bold truncate">{ex.name}</p>
+                      <p className="text-xs text-muted-foreground uppercase">{ex.block}</p>
+                    </div>
+                  </Button>
+                ))}
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground uppercase tracking-widest font-bold">
-            <span>{currentExercise.block}</span>
+            <span className="text-accent">{currentExercise.block}</span>
             <span>{Math.round(progressPercent)}% completado</span>
           </div>
           <Progress value={progressPercent} className="h-1 bg-secondary" />
@@ -130,6 +177,7 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
           lastWeight={getLastWeight(currentExercise.name)}
           previousWeights={logs.filter(l => l.exercise === currentExercise.name).map(l => l.weight_used)}
           onLog={handleLogSet}
+          onSkip={handleSkipSet}
         />
       </div>
     </div>

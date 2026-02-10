@@ -8,18 +8,18 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { LogEntry } from "@/app/lib/store";
 import { suggestWeight } from "@/ai/flows/ai-powered-weight-suggestion";
-import { AlertTriangle, Lightbulb, Play, ChevronRight, MessageSquare } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, Lightbulb, Play, ChevronRight, MessageSquare, FastForward } from "lucide-react";
 
 type Props = {
   exercise: any;
   currentSet: number;
   lastWeight: number | null;
   onLog: (entry: Omit<LogEntry, 'date' | 'day'>) => void;
+  onSkip: () => void;
   previousWeights: number[];
 };
 
-export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previousWeights }: Props) {
+export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, onSkip, previousWeights }: Props) {
   const [weight, setWeight] = useState(lastWeight?.toString() || '');
   const [reps, setReps] = useState('');
   const [effort, setEffort] = useState(3);
@@ -35,7 +35,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previo
     setPain(0);
     setNotes('');
     setAiSuggestion(null);
-  }, [currentSet, lastWeight]);
+  }, [currentSet, lastWeight, exercise.id]);
 
   const handleGetSuggestion = async () => {
     if (!weight || !reps) return;
@@ -92,6 +92,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previo
           <Label className="text-lg">Peso (kg)</Label>
           <Input 
             type="number" 
+            inputMode="decimal"
             value={weight} 
             onChange={(e) => setWeight(e.target.value)}
             className="h-20 text-4xl font-bold text-center bg-secondary border-none"
@@ -103,6 +104,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previo
           <Label className="text-lg">Reps</Label>
           <Input 
             type="number" 
+            inputMode="numeric"
             value={reps} 
             onChange={(e) => setReps(e.target.value)}
             className="h-20 text-4xl font-bold text-center bg-secondary border-none"
@@ -113,7 +115,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previo
       </div>
 
       <div className="space-y-4">
-        <Label className="text-lg block">Esfuerzo (1-5)</Label>
+        <Label className="text-lg block text-center">Esfuerzo (1-5)</Label>
         <div className="flex justify-between gap-2">
           {[1, 2, 3, 4, 5].map(v => (
             <button
@@ -128,7 +130,7 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previo
       </div>
 
       <div className="space-y-4">
-        <Label className="text-lg block">Dolor (0-5)</Label>
+        <Label className="text-lg block text-center">Dolor (0-5)</Label>
         <div className="flex justify-between gap-2">
           {[0, 1, 2, 3, 4, 5].map(v => (
             <button
@@ -181,13 +183,23 @@ export function ExerciseLogger({ exercise, currentSet, lastWeight, onLog, previo
             {loadingAi ? 'Analizando...' : '¿Qué peso uso ahora? (IA)'}
           </Button>
         )}
-        <Button 
-          className="w-full py-10 text-2xl font-headline font-bold rounded-2xl bg-accent text-background hover:bg-accent/90"
-          onClick={handleSubmit}
-          disabled={!weight || !reps}
-        >
-          Siguiente Serie <ChevronRight className="ml-2 w-8 h-8" />
-        </Button>
+        <div className="flex gap-3">
+          <Button 
+            variant="secondary"
+            className="h-20 w-24 rounded-2xl flex flex-col gap-1 text-xs"
+            onClick={onSkip}
+          >
+            <FastForward className="w-6 h-6" />
+            Saltar
+          </Button>
+          <Button 
+            className="flex-1 h-20 text-2xl font-headline font-bold rounded-2xl bg-accent text-background hover:bg-accent/90 shadow-xl active:scale-[0.98] transition-transform"
+            onClick={handleSubmit}
+            disabled={!weight || !reps}
+          >
+            Serie Hecha <ChevronRight className="ml-2 w-8 h-8" />
+          </Button>
+        </div>
       </div>
     </div>
   );

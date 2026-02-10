@@ -3,9 +3,19 @@
 
 import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
-import { Timer, SkipForward } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Timer, SkipForward, ArrowRight } from "lucide-react";
 
-export function RestTimer({ duration = 60, paused = false, onComplete }: { duration?: number, paused?: boolean, onComplete: () => void }) {
+type Props = {
+  duration?: number;
+  paused?: boolean;
+  onComplete: () => void;
+  nextExerciseName: string;
+  nextSet: number;
+  totalSets: number;
+};
+
+export function RestTimer({ duration = 60, paused = false, onComplete, nextExerciseName, nextSet, totalSets }: Props) {
   const [timeLeft, setTimeLeft] = useState(duration);
 
   useEffect(() => {
@@ -24,9 +34,24 @@ export function RestTimer({ duration = 60, paused = false, onComplete }: { durat
   }, [timeLeft, onComplete, paused]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm p-6">
-      <div className="text-center space-y-8 animate-in zoom-in-95 duration-300">
-        <h2 className="text-4xl font-headline text-accent uppercase tracking-widest">Descanso</h2>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-md p-6">
+      <div className="text-center w-full max-w-sm space-y-8 animate-in zoom-in-95 duration-300">
+        
+        <Card className="bg-secondary/50 border-accent/20 backdrop-blur-sm">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="text-left">
+              <p className="text-xs text-accent font-bold uppercase tracking-widest mb-1">Próximo</p>
+              <p className="text-xl font-headline font-bold text-white truncate max-w-[200px]">{nextExerciseName}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-muted-foreground uppercase">Serie</p>
+              <p className="text-xl font-headline font-bold text-accent">{nextSet}/{totalSets}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <h2 className="text-3xl font-headline text-white uppercase tracking-widest">Descanso</h2>
+        
         <div className="relative flex items-center justify-center">
           <svg className="w-64 h-64 -rotate-90">
             <circle
@@ -54,10 +79,11 @@ export function RestTimer({ duration = 60, paused = false, onComplete }: { durat
             {timeLeft}s
           </span>
         </div>
+
         <Button 
           variant="outline" 
           size="lg" 
-          className="w-full text-xl py-8 border-accent text-accent hover:bg-accent hover:text-background"
+          className="w-full text-xl py-8 border-accent text-accent hover:bg-accent hover:text-background rounded-2xl"
           onClick={onComplete}
         >
           <SkipForward className="mr-2 h-6 w-6" /> Saltar Descanso

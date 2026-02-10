@@ -124,7 +124,13 @@ export function WorkoutFlow({ routine, onCancel }: Props) {
   return (
     <div className="min-h-svh flex flex-col bg-background">
       {isResting && (
-        <RestTimer paused={isPaused} onComplete={() => setIsResting(false)} />
+        <RestTimer 
+          paused={isPaused} 
+          onComplete={() => setIsResting(false)} 
+          nextExerciseName={currentExercise.name}
+          nextSet={currentSet}
+          totalSets={currentExercise.sets}
+        />
       )}
 
       {isPaused && (

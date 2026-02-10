@@ -5,10 +5,12 @@ import { useState, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Timer, SkipForward } from "lucide-react";
 
-export function RestTimer({ duration = 60, onComplete }: { duration?: number, onComplete: () => void }) {
+export function RestTimer({ duration = 60, paused = false, onComplete }: { duration?: number, paused?: boolean, onComplete: () => void }) {
   const [timeLeft, setTimeLeft] = useState(duration);
 
   useEffect(() => {
+    if (paused) return;
+    
     if (timeLeft <= 0) {
       onComplete();
       return;
@@ -19,7 +21,7 @@ export function RestTimer({ duration = 60, onComplete }: { duration?: number, on
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [timeLeft, onComplete]);
+  }, [timeLeft, onComplete, paused]);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur-sm p-6">
